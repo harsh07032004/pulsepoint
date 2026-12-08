@@ -76,7 +76,7 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
 
     chance = [(c.group, [min(k, len(services(c))) / len(services(c)) for k in KS]) for c in cases]
-    rankings = {"baro (as published)": {c.case_id: baro(c) for c in cases},
+    rankings = {"baro (published scaling)": {c.case_id: baro(c) for c in cases},
                 "baro (std fallback)": {c.case_id: baro(c, std_fallback=True) for c in cases},
                 "baro (near-constant filter)": {c.case_id: baro(c, near_constant=True) for c in cases}}
     table = {"random": summarise(chance), **{n: score(cases, r) for n, r in rankings.items()}}

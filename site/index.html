@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulsePoint: which service broke?</title>
+<style>
+:root{color-scheme:light dark;--page:#f9f9f7;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;
+  --line:#e1e0d9;--series:#2a78d6;--good:#006300;--bad:#d03b3b}
+@media (prefers-color-scheme:dark){:root{--page:#0d0d0d;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--muted:#898781;
+  --line:#2c2c2a;--series:#3987e5;--good:#0ca30c;--bad:#e66767}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:32px 0 10px}
+p{margin:6px 0;color:var(--ink2)}a{color:var(--series)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-right:12px;max-width:100%}
+label{color:var(--ink2);display:inline-block;margin:4px 0}
+.verdict{font-weight:600}.ok{color:var(--good)}.no{color:var(--bad)}
+.suspect h3{margin:0 0 6px;font-size:16px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.metric small{color:var(--ink2);display:block}
+svg{width:100%;height:84px;display:block;overflow:visible;cursor:crosshair}
+.read{font-size:12px;color:var(--muted);min-height:18px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}th{color:var(--ink2);font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>PulsePoint: which service broke?</h1>
+<p>An online shop made of microservices, with one fault injected on purpose. PulsePoint reads ten minutes of
+metrics and logs either side of the fault and names the three most likely culprits, with the signals that point to each.</p>
+<p>This page replays 90 recorded incidents from the public
+<a href="https://zenodo.org/records/14590730">RCAEval RE2 Sock Shop</a> benchmark (CC BY 4.0).
+Each ranking was produced by a model that had never seen that service as the culprit.
+<a href="https://github.com/harsh07032004/pulsepoint">Code and method</a>.</p>
+
+<h2>Pick an incident</h2>
+<label>Broken service <select id="service"></select></label>
+<label>Fault <select id="fault"></select></label>
+<label>Run <select id="run"></select></label>
+<div id="out" aria-live="polite"></div>
+
+<h2>All 90 incidents</h2>
+<p>AC@1: the true cause was ranked first. AC@3: it was in the first three. Differences of a few points between the
+learned models and the corrected baseline are within the uncertainty of 90 incidents.</p>
+<div class="card scroll"><table id="table"></table></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const NS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const fmt = v => Math.abs(v) >= 1e4 ? v.toExponential(2) : +v.toPrecision(4) + "";
+const FAULTS = {cpu:"CPU hog", delay:"network delay", disk:"disk stress", loss:"packet loss", mem:"memory leak", socket:"socket stress"};
+let data;
+
+function spark(metric, faultAt) {
+  const W = 300, H = 84, v = metric.series, lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1;
+  const x = i => i / (v.length - 1) * W, y = n => H - 6 - (n - lo) / span * (H - 18);
+  const svg = svgEl("svg", {viewBox:`0 0 ${W} ${H}`, preserveAspectRatio:"none", role:"img",
+    "aria-label":`${metric.metric} over time, from ${fmt(lo)} to ${fmt(hi)}`});
+  const fx = faultAt * W;
+  svg.append(svgEl("line", {x1:0, x2:W, y1:H-1, y2:H-1, stroke:"var(--line)"}),
+    svgEl("line", {x1:fx, x2:fx, y1:0, y2:H, stroke:"var(--muted)", "stroke-dasharray":"3 3", "vector-effect":"non-scaling-stroke"}),
+    svgEl("polyline", {points:v.map((n,i) => `${x(i)},${y(n)}`).join(" "), fill:"none", stroke:"var(--series)",
+      "stroke-width":2, "stroke-linejoin":"round", "vector-effect":"non-scaling-stroke"}));
+  const cross = svgEl("line", {y1:0, y2:H, stroke:"var(--ink2)", "vector-effect":"non-scaling-stroke", visibility:"hidden"});
+  svg.append(cross);
+  const read = el("div", "dashed line: fault injected", "read");
+  svg.addEventListener("pointermove", e => {
+    const box = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(v.length - 1, Math.round((e.clientX - box.left) / box.width * (v.length - 1))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    const seconds = Math.round((i / v.length - faultAt) * 1200);
+    read.textContent = `${fmt(v[i])} at ${seconds >= 0 ? "+" : ""}${seconds}s`;
+  });
+  svg.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); read.textContent = "dashed line: fault injected"; });
+  const wrap = el("div", null, "metric");
+  const when = metric.seconds_after_start == null ? "" : `, out of range ${metric.seconds_after_start}s after the fault`;
+  wrap.append(el("strong", metric.metric), el("small", `peak ${fmt(metric.z)} × normal spread${when}`), svg, read);
+  return wrap;
+}
+
+function show() {
+  const id = `${$("service").value}_${$("fault").value}-${$("run").value}`;
+  const c = data.cases.find(c => c.id === id), out = $("out");
+  out.replaceChildren();
+  if (!c) return;
+  const verdict = el("div", null, "card");
+  const right = c.model_rank === 1;
+  verdict.append(el("div", right ? `✓ Correct: ${c.truth} ranked first` : `✗ Missed: ${c.truth} was ranked #${c.model_rank}`,
+      "verdict " + (right ? "ok" : "no")),
+    el("p", `Injected: ${FAULTS[c.fault] || c.fault} on ${c.truth}. The simple statistical baseline ranked it #${c.baseline_rank}.`));
+  out.append(verdict);
+  c.suspects.forEach((s, i) => {
+    const card = el("div", null, "card suspect"), grid = el("div", null, "metrics");
+    card.append(el("h3", `${i + 1}. ${s.service}`), grid);
+    s.metrics.forEach(m => grid.append(spark(m, c.fault_at)));
+    out.append(card);
+  });
+}
+
+function options(select, values, label = v => v) {
+  select.replaceChildren(...values.map(v => { const o = el("option", label(v)); o.value = v; return o; }));
+  select.addEventListener("change", show);
+}
+
+function table() {
+  const keys = ["AC@1", "AC@3", "Avg@5"], head = el("tr");
+  head.append(el("th", "Method"), ...keys.map(k => el("th", k)));
+  $("table").append(head, ...Object.entries(data.methods).map(([name, m]) => {
+    const row = el("tr");
+    row.append(el("td", name), ...keys.map(k => el("td", m[k].value.toFixed(3))));
+    return row;
+  }));
+}
+
+fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  data = d;
+  const uniq = a => [...new Set(a)].sort();
+  options($("service"), uniq(d.cases.map(c => c.truth)));
+  options($("fault"), uniq(d.cases.map(c => c.fault)), v => FAULTS[v] || v);
+  options($("run"), ["1", "2", "3"]);
+  table(); show();
+}).catch(e => { $("out").textContent = "Could not load the results: " + e.message; });
+</script>
+</body>
+</html>
