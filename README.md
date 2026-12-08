@@ -1,5 +1,18 @@
 # Pulsepoint
 
+Built by team PulsePoint for Tech Mahindra's TechMCode 2026 hackathon (national 2nd runner-up).
+Original repository: [mukunda-17/pulsepoint](https://github.com/mukunda-17/pulsepoint).
+
+| Member | Part |
+|---|---|
+| Mukunda K G (lead) | Agentic AI and digital twin |
+| Nikshay Yadav | Data processing and API integration |
+| Harsh Kumar | Ranking, scoring and ensemble |
+| Sonika Jena | Anomaly detection and localisation |
+| Mimansa Jain | Frontend and chatbot |
+
+This repository is Harsh Kumar's continuation: evaluation on real fault cases and changes to the ranking.
+
 A network-anomaly root-cause assistant. Multi-modal evidence (metrics, logs,
 alerts, topology, config) → detected anomalies → ranked, tiered root-cause
 hypotheses, every one of them backed by an append-only evidence ledger.
