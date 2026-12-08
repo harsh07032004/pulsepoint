@@ -3,17 +3,20 @@
     python -m eval.run_re2 --cases all --name baseline
     python -m eval.run_re2 --cases dev --name no-counterfactual --ablation no-counterfactual
 
-Writes eval/re2/<name>-<cases>.json. No LLM is used.
+Writes eval/re2/<name>-<cases>.json. No LLM is used. Only the ranking is run: the twin,
+fix rehearsal and report come after the sort in autopilot.run and cannot change it.
 """
 import argparse
 import json
 import random
 import statistics
-from dataclasses import asdict
+import contextlib
+import time
 from pathlib import Path
 
 from eval import labels
-from eval.run_benchmark import ABLATIONS, run_case
+from backend.rank import autopilot
+from eval.run_benchmark import ensure_case, no_topology
 from eval.split import load_split
 
 OUT = Path("eval/re2")
@@ -42,11 +45,27 @@ def summarise(rows: list[dict], seed: int = 42, draws: int = 2000) -> dict:
     return out
 
 
+def rank_case(lab, name: str, ablation: str | None) -> dict:
+    t0, ranked, error = time.monotonic(), [], None
+    try:
+        ensure_case(lab.case_id)
+        with no_topology() if ablation == "no-topology" else contextlib.nullcontext():
+            verdict = autopilot.run(lab.case_id, ledger_dir=Path("data/ledger_eval") / name,
+                                    run_id=f"{name}-{lab.case_id}", twin_enabled=False,
+                                    counterfactual_enabled=ablation != "no-counterfactual")
+        ranked = [h.suspect_component for h in verdict.hypotheses]
+    except Exception as exc:  # a case that fails counts as a miss and is reported
+        error = f"{type(exc).__name__}: {exc}"
+    return {"case_id": lab.case_id, "truth": lab.truth, "ranked": ranked, "error": error,
+            "rank_of_truth": ranked.index(lab.truth) + 1 if lab.truth in ranked else None,
+            "seconds": round(time.monotonic() - t0, 2)}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cases", choices=["all", "dev", "heldout"], required=True)
     ap.add_argument("--name", required=True)
-    ap.add_argument("--ablation", choices=sorted(ABLATIONS), default=None)
+    ap.add_argument("--ablation", choices=["no-counterfactual", "no-topology"], default=None)
     args = ap.parse_args()
     split = load_split()
     ids = split["dev"] + split["heldout"] if args.cases == "all" else split[args.cases]
@@ -55,10 +74,10 @@ def main() -> None:
     path = OUT / f"{args.name}-{args.cases}.json"
     rows = []
     for i, case_id in enumerate(sorted(ids), 1):
-        r = asdict(run_case(by_id[case_id], args.cases, args.name, fixed=True, ablation=args.ablation))
+        r = rank_case(by_id[case_id], args.name, args.ablation)
         rows.append(r)
-        print(f"{i}/{len(ids)} {case_id} rank={r['rank_of_truth']} top1={r['top1']} "
-              f"{r['wall_clock_s']}s {r['error'] or ''}", flush=True)
+        print(f"{i}/{len(ids)} {case_id} rank={r['rank_of_truth']} {r['seconds']}s {r['error'] or ''}",
+              flush=True)
         path.write_text(json.dumps({"summary": summarise(rows), "runs": rows}, indent=1),
                         encoding="utf-8")
     print(json.dumps(summarise(rows), indent=1))
