@@ -16,7 +16,7 @@ service as the culprit. Picking at random gives 9% and 27%.
 |---|---|---|---|
 | Random | 0.091 | 0.272 | 0.272 |
 | BARO, published scaling | 0.067 | 0.956 | 0.764 |
-| BARO, published scaling + near-constant filter | 0.067 | 0.956 | 0.764 |
+| BARO, published scaling + RCAEval near-constant filter (per window) | 0.067 | 0.956 | 0.764 |
 | **BARO, standard-deviation fallback** | 0.833 | 0.956 | 0.944 |
 | Gradient boosting, unseen fault | 0.867 | 0.967 | 0.951 |
 | Gradient boosting, unseen service | 0.856 | 0.956 | 0.938 |

@@ -120,7 +120,7 @@
     "socket": 0.8
    }
   },
-  "baro (near-constant filter)": {
+  "baro (near-constant filter, per window)": {
    "AC@1": {
     "value": 0.067,
     "ci95": [
@@ -401,7 +401,7 @@
     "socket": 0.8
    }
   },
-  "baro (near-constant filter)": {
+  "baro (near-constant filter, per window)": {
    "AC@1": {
     "value": 0.844,
     "ci95": [
@@ -3035,7 +3035,7 @@
     "istio-init"
    ]
   },
-  "baro (near-constant filter)": {
+  "baro (near-constant filter, per window)": {
    "carts_cpu-1": [
     "session",
     "carts",

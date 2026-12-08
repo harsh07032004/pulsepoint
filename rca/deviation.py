@@ -15,7 +15,7 @@ def robust_z(case: Case, std_fallback: bool = True, near_constant: bool = False)
     deviation is used instead.
 
     near_constant applies RCAEval's drop_near_constant filter (at most 10% of values
-    differ from the first) before and after the fault.
+    differ from the first), applied to each window separately.
     """
     out = {}
     for column in case.before.columns:
