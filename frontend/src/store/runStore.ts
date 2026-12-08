@@ -2,7 +2,7 @@
  * Run state, assembled from the SSE stream. Pure TypeScript — this module
  * imports no React, so `applySseMessage` is directly unit-testable.
  *
- * Two rules from CLAUDE.md shape every reducer here:
+ * Two project rules shape every reducer here:
  *  - Tiers, scores and ranks are NEVER derived client-side. `hypothesis_ranked`
  *    and `tier_changed` are the only things that write them.
  *  - `hypothesis_ranked` is a FULL-OBJECT UPSERT keyed by hypothesis_id:

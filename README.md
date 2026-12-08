@@ -280,13 +280,7 @@ engine, but by refusing to trust either one completely.
 
 ## Bring-up
 
-**Every command in this README runs from `Source Code/`, not the repository root.**
-That directory holds `Makefile`, `pyproject.toml`, `backend/` and `frontend/`; the
-repository root holds only this README and `Documentation/`.
-
-```bash
-cd "Source Code"
-```
+**Every command in this README runs from the repository root.**
 
 You need **Python 3.11+** and **bash** (the gate and demo scripts are shell scripts —
 on Windows use Git Bash or WSL). `uv` is the intended toolchain; see §Setup for the
@@ -1057,11 +1051,10 @@ frontend/               React + Vite. Console · Incident · Verdict · Agents �
 
 ## Setup
 
-Requires Python 3.11+, and all of it runs from `Source Code/`. Intended toolchain is
+Requires Python 3.11+, and runs from the repository root. Intended toolchain is
 `uv` + `make`:
 
 ```bash
-cd "Source Code"
 make setup      # uv venv + editable install
 make golden     # the self-checking gate — must be green
 make test       # full pytest suite
