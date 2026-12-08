@@ -11,6 +11,7 @@ import { useRunStore } from '@/store/useRunStore'
 import { useHealth } from '@/hooks/useHealth'
 import { StageRail } from '@/components/StageRail'
 import { cn } from '@/lib/utils'
+import { IS_MOCK } from '@/api/client'
 
 function BrandMark() {
   return (
@@ -121,6 +122,11 @@ export function Shell({ children }: { children: ReactNode }) {
 
         <LiveStatus />
       </header>
+      {IS_MOCK && (
+        <p className="shrink-0 border-b border-chrome-border px-[4.6%] py-1 text-xs opacity-80">
+          Recorded replay: this page has no server. Run the project locally to investigate live.
+        </p>
+      )}
 
       <div className="workspace-texture relative flex min-h-0 flex-1 flex-col overflow-hidden">
         <StageRail />
