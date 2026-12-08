@@ -25,3 +25,14 @@ time, and log-template counts for the same window. The start time is given, as i
 - unseen-fault-type: leave one fault type out.
 
 **Reporting rule.** All rows are published, including where the model loses.
+
+## Amendment (added after the first model results, commit 58ffee8)
+
+Two controls, neither of which changes a model or a feature:
+- BARO with RCAEval's own `drop_near_constant` filter, to see whether the published tooling
+  already avoids the mostly-zero metric;
+- every method re-scored ranking only the five services that are ever faulted, to check for a
+  learned prior on service type.
+
+A paired group bootstrap of AC@1 against the standard-deviation variant is also reported.
+No further model or feature changes are made on these 90 cases.

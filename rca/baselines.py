@@ -8,13 +8,13 @@ def services(case: Case) -> list[str]:
     return sorted({to_service(c) for c in case.before.columns if c != "time"})
 
 
-def baro(case: Case, std_fallback: bool = False) -> list[str]:
+def baro(case: Case, std_fallback: bool = False, near_constant: bool = False) -> list[str]:
     """BARO's RobustScorer: rank metrics by their largest signed deviation.
 
     Reimplemented from RCAEval/e2e/baro.py; services follow the order of their first metric.
     std_fallback=True is our stronger variant (see rca.deviation).
     """
-    scores = {column: float(z.max()) for column, z in robust_z(case, std_fallback).items()}
+    scores = {column: float(z.max()) for column, z in robust_z(case, std_fallback, near_constant).items()}
     ranked: list[str] = []
     for column in sorted(scores, key=scores.get, reverse=True):
         if to_service(column) not in ranked:

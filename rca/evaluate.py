@@ -45,6 +45,19 @@ def summarise(per_case: list[tuple[str, list[float]]], draws: int = 2000) -> dic
     return out
 
 
+def paired_difference(cases, ranking: dict, base: dict, draws: int = 5000) -> dict:
+    """Difference in AC@1 on the same cases, resampling whole fault groups."""
+    groups: dict[str, list[int]] = {}
+    for c in cases:
+        groups.setdefault(c.group, []).append(
+            (ranking[c.case_id][0] == c.truth) - (base[c.case_id][0] == c.truth))
+    names, rng = sorted(groups), random.Random(0)
+    boot = sorted(statistics.fmean([d for g in rng.choices(names, k=len(names)) for d in groups[g]])
+                  for _ in range(draws))
+    return {"difference": round(statistics.fmean([d for g in names for d in groups[g]]), 3),
+            "ci95": [round(boot[int(.025 * draws)], 3), round(boot[int(.975 * draws) - 1], 3)]}
+
+
 def score(cases, rankings: dict[str, list[str]]) -> dict:
     per_case = [(c.group, hits(rankings[c.case_id], c.truth)) for c in cases]
     out = summarise(per_case)
@@ -64,7 +77,8 @@ def main() -> None:
 
     chance = [(c.group, [min(k, len(services(c))) / len(services(c)) for k in KS]) for c in cases]
     rankings = {"baro (as published)": {c.case_id: baro(c) for c in cases},
-                "baro (std fallback)": {c.case_id: baro(c, std_fallback=True) for c in cases}}
+                "baro (std fallback)": {c.case_id: baro(c, std_fallback=True) for c in cases},
+                "baro (near-constant filter)": {c.case_id: baro(c, near_constant=True) for c in cases}}
     table = {"random": summarise(chance), **{n: score(cases, r) for n, r in rankings.items()}}
 
     if not args.baselines_only:
@@ -75,17 +89,36 @@ def main() -> None:
                 rankings[name] = cross_validate(model, split, cases, features)
                 table[name] = score(cases, rankings[name])
 
+    # Control for a type prior: only five services are ever faulted, so rank only those.
+    culprits = {c.truth for c in cases}
+    only_culprits = {name: score(cases, {k: [s for s in v if s in culprits] for k, v in ranking.items()})
+                     for name, ranking in rankings.items()}
+    only_culprits["random"] = summarise([(c.group, [min(k, len(culprits)) / len(culprits) for k in KS])
+                                         for c in cases])
+
+    base = rankings["baro (std fallback)"]
+    paired = {name: paired_difference(cases, ranking, base) for name, ranking in rankings.items()
+              if name.startswith(tuple(MODELS))}
+
     report = {"cases": len(cases), "groups": len({c.group for c in cases}),
               "candidates": len(services(cases[0])),
               "features": None if args.baselines_only else feature_names(),
               "methods": table,
+              "methods_ranking_only_culprits": only_culprits,
+              "ac1_minus_baro_std_fallback": paired,
               "rankings": rankings}
     (OUT / "results.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     for name, m in table.items():
         print(f"{name:44s}" + "  ".join(f"{k} {m[k]['value']:.3f} [{m[k]['ci95'][0]:.2f}-{m[k]['ci95'][1]:.2f}]"
                                         for k in ("AC@1", "AC@3", "Avg@5")))
-        if "AC@1_by_fault" in m:
-            print(" " * 6 + "AC@1 by fault:", m["AC@1_by_fault"])
+    print()
+    print("AC@1 ranking only the five services that are ever faulted:")
+    for name, m in only_culprits.items():
+        print(f"{name:44s}{m['AC@1']['value']:.3f} {m['AC@1']['ci95']}")
+    print()
+    print("AC@1 minus baro (std fallback), 95% interval:")
+    for name, m in paired.items():
+        print(f"{name:44s}{m['difference']:+.3f} {m['ci95']}")
 
 
 if __name__ == "__main__":
