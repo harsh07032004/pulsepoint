@@ -14,7 +14,7 @@ dependencies = [
     "pandas",
     "polars",
     "pyarrow",
-    "duckdb",
+    "duckdb<2",
     "drain3",
     "numpy",
     "scipy",
