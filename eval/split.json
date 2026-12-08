@@ -2,17 +2,147 @@
   "version": 1,
   "seed": 42,
   "dev_fraction": 0.2,
-  "n_cases": 1,
-  "dev": [],
+  "n_cases": 90,
+  "dev": [
+    "carts_loss-1",
+    "carts_loss-2",
+    "carts_loss-3",
+    "catalogue_socket-1",
+    "catalogue_socket-2",
+    "catalogue_socket-3",
+    "orders_mem-1",
+    "orders_mem-2",
+    "orders_mem-3",
+    "payment_mem-1",
+    "payment_mem-2",
+    "payment_mem-3",
+    "user_loss-1",
+    "user_loss-2",
+    "user_loss-3"
+  ],
   "heldout": [
-    "catalogue_cpu-1"
+    "carts_cpu-1",
+    "carts_cpu-2",
+    "carts_cpu-3",
+    "carts_delay-1",
+    "carts_delay-2",
+    "carts_delay-3",
+    "carts_disk-1",
+    "carts_disk-2",
+    "carts_disk-3",
+    "carts_mem-1",
+    "carts_mem-2",
+    "carts_mem-3",
+    "carts_socket-1",
+    "carts_socket-2",
+    "carts_socket-3",
+    "catalogue_cpu-1",
+    "catalogue_cpu-2",
+    "catalogue_cpu-3",
+    "catalogue_delay-1",
+    "catalogue_delay-2",
+    "catalogue_delay-3",
+    "catalogue_disk-1",
+    "catalogue_disk-2",
+    "catalogue_disk-3",
+    "catalogue_loss-1",
+    "catalogue_loss-2",
+    "catalogue_loss-3",
+    "catalogue_mem-1",
+    "catalogue_mem-2",
+    "catalogue_mem-3",
+    "orders_cpu-1",
+    "orders_cpu-2",
+    "orders_cpu-3",
+    "orders_delay-1",
+    "orders_delay-2",
+    "orders_delay-3",
+    "orders_disk-1",
+    "orders_disk-2",
+    "orders_disk-3",
+    "orders_loss-1",
+    "orders_loss-2",
+    "orders_loss-3",
+    "orders_socket-1",
+    "orders_socket-2",
+    "orders_socket-3",
+    "payment_cpu-1",
+    "payment_cpu-2",
+    "payment_cpu-3",
+    "payment_delay-1",
+    "payment_delay-2",
+    "payment_delay-3",
+    "payment_disk-1",
+    "payment_disk-2",
+    "payment_disk-3",
+    "payment_loss-1",
+    "payment_loss-2",
+    "payment_loss-3",
+    "payment_socket-1",
+    "payment_socket-2",
+    "payment_socket-3",
+    "user_cpu-1",
+    "user_cpu-2",
+    "user_cpu-3",
+    "user_delay-1",
+    "user_delay-2",
+    "user_delay-3",
+    "user_disk-1",
+    "user_disk-2",
+    "user_disk-3",
+    "user_mem-1",
+    "user_mem-2",
+    "user_mem-3",
+    "user_socket-1",
+    "user_socket-2",
+    "user_socket-3"
   ],
   "strata": {
+    "carts": {
+      "n": 18,
+      "n_dev": 3,
+      "dev": [
+        "carts_loss-1",
+        "carts_loss-2",
+        "carts_loss-3"
+      ]
+    },
     "catalogue": {
-      "n": 1,
-      "n_dev": 0,
-      "dev": []
+      "n": 18,
+      "n_dev": 3,
+      "dev": [
+        "catalogue_socket-1",
+        "catalogue_socket-2",
+        "catalogue_socket-3"
+      ]
+    },
+    "orders": {
+      "n": 18,
+      "n_dev": 3,
+      "dev": [
+        "orders_mem-1",
+        "orders_mem-2",
+        "orders_mem-3"
+      ]
+    },
+    "payment": {
+      "n": 18,
+      "n_dev": 3,
+      "dev": [
+        "payment_mem-1",
+        "payment_mem-2",
+        "payment_mem-3"
+      ]
+    },
+    "user": {
+      "n": 18,
+      "n_dev": 3,
+      "dev": [
+        "user_loss-1",
+        "user_loss-2",
+        "user_loss-3"
+      ]
     }
   },
-  "note": "dev is EMPTY: 20% of the materialized RE2-SS cases rounds to zero. Nothing was tuned; the shipped constants stand. Extract more of the RE2-SS dataset under data/re2_ss/ and re-run to get a real dev set."
+  "note": ""
 }

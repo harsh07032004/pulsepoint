@@ -40,5 +40,27 @@
       "twin_match_theta": 0.8,
       "twin_partial_theta": 0.5
     }
+  },
+  {
+    "ts": 1796744265.3416085,
+    "tuned": false,
+    "reason": "--tune not requested",
+    "dev": [
+      "carts_loss-1",
+      "carts_loss-2",
+      "carts_loss-3",
+      "catalogue_socket-1",
+      "catalogue_socket-2",
+      "catalogue_socket-3",
+      "orders_mem-1",
+      "orders_mem-2",
+      "orders_mem-3",
+      "payment_mem-1",
+      "payment_mem-2",
+      "payment_mem-3",
+      "user_loss-1",
+      "user_loss-2",
+      "user_loss-3"
+    ]
   }
 ]

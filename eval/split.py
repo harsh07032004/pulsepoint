@@ -40,20 +40,25 @@ def _order_key(seed: int, case_id: str) -> str:
 
 def make_split(labels: list[Label], seed: int = SEED,
                dev_fraction: float = DEV_FRACTION) -> dict:
-    """Stratify by fault_service, then take the first `dev_fraction` of each stratum."""
-    strata: dict[str, list[str]] = defaultdict(list)
+    """Stratify by fault_service and send whole fault groups to dev or held-out."""
+    # Group by (service, fault type): repeated runs of one fault are near-copies, so
+    # they must all fall on the same side or the held-out score leaks from dev.
+    strata: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for lab in labels:
-        strata[lab.fault_service].append(lab.case_id)
+        strata[lab.fault_service][lab.case_id.rsplit("-", 1)[0]].append(lab.case_id)
 
     dev: list[str] = []
     heldout: list[str] = []
     detail: dict[str, dict] = {}
     for service in sorted(strata):
-        ordered = sorted(strata[service], key=lambda c: _order_key(seed, c))
+        groups = strata[service]
+        ordered = sorted(groups, key=lambda g: _order_key(seed, g))
         n_dev = int(round(dev_fraction * len(ordered)))
-        dev.extend(ordered[:n_dev])
-        heldout.extend(ordered[n_dev:])
-        detail[service] = {"n": len(ordered), "n_dev": n_dev, "dev": ordered[:n_dev]}
+        service_dev = [c for g in ordered[:n_dev] for c in sorted(groups[g])]
+        dev.extend(service_dev)
+        heldout.extend(c for g in ordered[n_dev:] for c in sorted(groups[g]))
+        detail[service] = {"n": sum(map(len, groups.values())), "n_dev": len(service_dev),
+                           "dev": service_dev}
 
     note = ""
     if not dev:
